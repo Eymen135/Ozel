@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Tarzı Özel Pano</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #3b3b3b; }
+        
+        /* GİRİŞ VE SIFIRLAMA PANELİ */
+        .auth-card { background: #ffffff; padding: 35px 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 380px; text-align: center; border-top: 6px solid #00a884; }
+        .auth-card h2 { color: #00a884; margin-bottom: 15px; font-size: 22px; }
+        .auth-card p { font-size: 13px; color: #667781; margin-bottom: 20px; }
+        .auth-card input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #e1e9eb; border-radius: 8px; background-color: #f8f9fa; font-size: 15px; outline: none; text-align: center; }
+        .auth-card input:focus { border-color: #00a884; }
+        .auth-card button { width: 100%; padding: 12px; background-color: #00a884; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 15px; margin-top: 10px; transition: background 0.2s; }
+        .auth-card button:hover { background-color: #008f72; }
+        .link-btn { background: none; border: none; color: #53bdeb; font-size: 13px; margin-top: 15px; cursor: pointer; text-decoration: none; display: inline-block; }
+
+        /* ANA UYGULAMA EKRANI */
+        .app-container { background-color: #efeae2; width: 100%; max-width: 480px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); overflow: hidden; display: none; flex-direction: column; height: 90vh; position: relative; }
+        .active-flex { display: flex; }
+        
+        /* WhatsApp Header */
+        .app-header { background-color: #00a884; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 5; }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 38px; height: 38px; background-color: #e9edef; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #54656f; font-size: 18px; }
+        .status-title { font-weight: 500; font-size: 16px; }
+        .logout-link { color: #fff; cursor: pointer; font-size: 14px; background: none; border: none; opacity: 0.9; }
+        .logout-link:hover { opacity: 1; }
+
+        /* Sohbet Alanı */
+        .chat-container { flex: 1; padding: 20px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; }
+        
+        /* Mesaj Balonları */
+        .msg-bubble { background-color: #d9fdd3; padding: 8px 12px; border-radius: 8px; max-width: 85%; align-self: flex-end; position: relative; box-shadow: 0 1px 1px rgba(0,0,0,0.1); word-break: break-word; white-space: pre-wrap; font-size: 14.2px; line-height: 19px; color: #111b21; cursor: context-menu; -webkit-user-select: none; user-select: none; }
+        .msg-bubble video { width: 100%; max-height: 240px; border-radius: 6px; margin-top: 4px; display: block; }
+        
+        /* Girdi Çubuğu */
+        .input-bar { padding: 10px 12px; background-color: #f0f2f5; display: flex; gap: 8px; align-items: center; }
+        .file-btn { background-color: #ffffff; border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .file-btn input { display: none; }
+        .text-box { flex: 1; padding: 11px 14px; border-radius: 20px; background-color: #ffffff; border: none; font-size: 15px; outline: none; color: #111b21; max-height: 100px; resize: none; }
+        .send-icon-btn { background-color: #00a884; border: none; width: 40px; height: 40px; border-radius: 50%; color: white; font-size: 16px; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: background 0.1s; }
+        .send-icon-btn:hover { background-color: #008f72; }
+
+        /* ÖZEL SAĞ TIK / BASILI TUTMA MENÜSÜ */
+        .context-menu { position: absolute; background: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-radius: 8px; padding: 5px 0; z-index: 100; display: none; min-width: 130px; border: 1px solid #e9edef; }
+        .context-menu-item { padding: 10px 16px; font-size: 14px; color: #111b21; cursor: pointer; text-align: left; transition: background 0.1s; }
+        .context-menu-item:hover { background-color: #f5f6f6; }
+        .context-menu-item.delete { color: #ea0038; }
+    </style>
+</head>
+<body>
+
+    <!-- GİRİŞ EKRANI -->
+    <div id="loginScreen" class="auth-card">
+        <h2>Özel Giriş</h2>
+        <p>Lütfen devam etmek için özel kodunuzu girin.</p>
+        <input type="password" id="loginPassword" placeholder="Özel Kod">
+        <button onclick="checkLogin()">Giriş Yap</button>
+        <button class="link-btn" onclick="switchScreen('forgotScreen')">Kodu mu Unuttun?</button>
+    </div>
+
+    <!-- SIFIRLAMA EKRANI -->
+    <div id="forgotScreen" class="auth-card" style="display: none;">
+        <h2>Kodu Sıfırla</h2>
+        <p>Doğum tarihinizi girerek yeni bir kod belirleyin.</p>
+        <input type="text" id="recoveryCode" placeholder="Doğum Tarihi (Örn: 201303)">
+        <input type="password" id="newPassword" placeholder="Yeni Özel Kod">
+        <button onclick="resetPassword()">Sıfırla ve Giriş Yap</button>
+        <button class="link-btn" onclick="switchScreen('loginScreen')">Geri Dön</button>
+    </div>
+
+    <!-- WHATSAPP STİLİ ANA EKRAN -->
+    <div id="mainScreen" class="app-container">
+        <div class="app-header">
+            <div class="user-info">
+                <div class="avatar">K</div>
+                <div class="status-title">Kendime Notlar</div>
+            </div>
+            <button class="logout-link" onclick="logout()">Çıkış Yap</button>
+        </div>
+        
+        <div class="chat-container" id="chatArea" onclick="closeContextMenu()">
+            <!-- Mesajlar dinamik olarak buraya gelecek -->
+        </div>
+
+        <div class="input-bar">
+            <label class="file-btn" title="Video Yükle">
+                📎
+                <input type="file" id="videoInput" accept="video/*" onchange="uploadVideo(this)">
+            </label>
+            <input type="text" id="textInput" class="text-box" placeholder="Mesaj yazın" onkeydown="if(event.key === 'Enter') sendText()">
+            <button class="send-icon-btn" onclick="sendText()">➔</button>
+        </div>
+    </div>
+
+    <!-- SAĞ TIK MENÜSÜ -->
+    <div id="customContextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="triggerCopy()">Kopyala</div>
+        <div class="context-menu-item" onclick="triggerShare()">Paylaş</div>
+        <div class="context-menu-item delete" onclick="triggerDelete()">Sil</div>
+    </div>
+
+    <script>
+        // Başlangıç Değerleri (İstediğin şifre ve doğum tarihi)
+        if (!localStorage.getItem('secretPassword')) localStorage.setItem('secretPassword', 'eymen2013.');
+        if (!localStorage.getItem('recoveryCode')) localStorage.setItem('recoveryCode', '201303');
+        if (!localStorage.getItem('myMessages')) localStorage.setItem('myMessages', JSON.stringify([]));
+
+        let currentActiveMessageIndex = null;
+
+        function switchScreen(id) {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('forgotScreen').style.display = 'none';
+            document.getElementById('mainScreen').classList.remove('active-flex');
+
+            if (id === 'mainScreen') {
+                document.getElementById('mainScreen').classList.add('active-flex');
+                renderMessages();
+            } else {
+                document.getElementById(id).style.display = 'block';
+            }
+            closeContextMenu();
+        }
+
+        function checkLogin() {
+            const val = document.getElementById('loginPassword').value;
+            if (val === localStorage.getItem('secretPassword')) {
+                document.getElementById('loginPassword').value = '';
+                switchScreen('mainScreen');
+            } else {
+                alert('Hatalı kod girdiniz!');
+            }
+        }
+
+        function resetPassword() {
+            const rec = document.getElementById('recoveryCode').value;
+            const newP = document.getElementById('newPassword').value;
+
+            if (rec === localStorage.getItem('recoveryCode')) {
+                if (!newP.trim()) return alert('Geçerli bir kod yazın!');
+                localStorage.setItem('secretPassword', newP);
+                alert('Kodunuz güncellendi. Giriş yapılıyor.');
+                document.getElementById('recoveryCode').value = '';
+                document.getElementById('newPassword').value = '';
+                switchScreen('mainScreen');
+            } else {
+                alert('Doğum tarihi yanlış!');
+            }
+        }
+
+        function logout() {
+            switchScreen('loginScreen');
+        }
+
+        // Mesajları Listeleme
+        function renderMessages() {
+            const area = document.getElementById('chatArea');
+            area.innerHTML = '';
+            
+            // Hafızadaki en güncel mesajları çekiyoruz
+            const messages = JSON.parse(localStorage.getItem('myMessages')) || [];
+
+            messages.forEach((msg, idx) => {
+                const bubble = document.createElement('div');
+                bubble.className = 'msg-bubble';
+                
+                if (msg.type === 'text') {
+                    bubble.textContent = msg.content;
+                } else if (msg.type === 'video') {
+                    const video = document.createElement('video');
+                    video.src = msg.content;
+                    video.controls = true;
+                    bubble.appendChild(video);
+                }
+
+                // Sağ Tıklama Olayı (Masaüstü için)
+                bubble.addEventListener('contextmenu', function(e) {
+                    e.preventDefault();
+                    openContextMenu(e.clientX, e.clientY, idx);
+                });
+
+                // Uzun Basma Olayı (Mobil için)
+                let pressTimer;
+                bubble.addEventListener('touchstart', function(e) {
+                    pressTimer = setTimeout(() => {
+                        e.preventDefault();
+                        const touch = e.touches[0];
+                        openContextMenu(touch.clientX, touch.clientY, idx);
+                    }, 600);
+                });
+                bubble.addEventListener('touchend', () => clearTimeout(pressTimer));
+
+                area.appendChild(bubble);
+            });
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function sendText() {
+            const input = document.getElementById('textInput');
+            const val = input.value.trim();
+            if (!val) return;
+
+            const messages = JSON.parse(localStorage.getItem('myMessages')) || [];
+            messages.push({ type: 'text', content: val });
+            localStorage.setItem('myMessages', JSON.stringify(messages));
+            input.value = '';
+            renderMessages();
+        }
+
+        function uploadVideo(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            if (file.size > 25 * 1024 * 1024) {
+                alert("Video tarayıcı limiti için çok büyük (Maks 25MB).");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const messages = JSON.parse(localStorage.getItem('myMessages')) || [];
+                messages.push({ type: 'video', content: e.target.result });
+                localStorage.setItem('myMessages', JSON.stringify(messages));
+                renderMessages();
+            };
+            reader.readAsDataURL(file);
+            input.value = '';
+        }
+
+        // SAĞ TIK MENÜ KONTROLLERİ
+        function openContextMenu(x, y, index) {
+            currentActiveMessageIndex = index;
+            const menu = document.getElementById('customContextMenu');
+            menu.style.display = 'block';
+            
+            const maxLeft = window.innerWidth - 150;
+            const maxTop = window.innerHeight - 150;
+            
+            menu.style.left = (x > maxLeft ? maxLeft : x) + 'px';
+            menu.style.top = (y > maxTop ? maxTop : y) + 'px';
+        }
+
+        function closeContextMenu() {
+            document.getElementById('customContextMenu').style.display = 'none';
+        }
+
+        function triggerDelete() {
+            if(currentActiveMessageIndex !== null) {
+                const messages = JSON.parse(localStorage.getItem('myMessages')) || [];
+                messages.splice(currentActiveMessageIndex, 1);
+                localStorage.setItem('myMessages', JSON.stringify(messages));
+                renderMessages();
+            }
+            closeContextMenu();
+        }
+
+        function triggerCopy() {
+            if(currentActiveMessageIndex !== null) {
+                const messages = JSON.parse(localStorage.getItem('myMessages')) || [];
+                const msg = messages[currentActiveMessageIndex];
+                navigator.clipboard.writeText(msg.content);
+                alert('İçerik başarıyla kopyalandı!');
+            }
+            closeContextMenu();
+        }
+
+        function triggerShare() {
+            if(currentActiveMessageIndex !== null) {
+                const messages = JSON.parse(localStorage.getItem('myMessages')) || [];
+                const msg = messages[currentActiveMessageIndex];
+                
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Paylaşım',
+                        text: msg.type === 'text' ? msg.content : 'Özel panomdan bir video.',
+                        url: msg.type === 'video' ? msg.content : window.location.href
+                    }).catch(console.error);
+                } else {
+                    alert("Cihazınız doğrudan sistem paylaşımını desteklemiyor. Sağ tık menüsünden 'Kopyala' diyerek Instagram veya WhatsApp'a yapıştırabilirsiniz!");
+                }
+            }
+            closeContextMenu();
+        }
+
+        document.addEventListener('click', function(e) {
+            if(!e.target.classList.contains('context-menu-item')) {
+                closeContextMenu();
+            }
+        });
+    </script>
+</body>
+</html>
